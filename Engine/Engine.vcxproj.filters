@@ -114,6 +114,9 @@
     <ClCompile Include="Render\RenderAPI\Vulkan\VulkanRenderAPI.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Utils\FileReader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GameFramework.h">
@@ -276,6 +279,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Render\RenderAPI\Vulkan\VulkanRenderAPI.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Utils\FileReader.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

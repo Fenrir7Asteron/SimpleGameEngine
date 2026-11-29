@@ -197,6 +197,7 @@
     <ClCompile Include="Component\Render\Light\PointLight.cpp" />
     <ClCompile Include="Component\Transform\Transform.cpp" />
     <ClCompile Include="Render\RenderAPI\DirectX11\ShaderAPIUtils.cpp" />
+    <ClCompile Include="Utils\FileReader.cpp" />
     <ClCompile Include="Utils\SimpleMath.cpp" />
     <ClCompile Include="Render\Debug\VertexPositionColor.cpp" />
     <ClCompile Include="Render\Texture\Loader\WICTextureLoader.cpp" />
@@ -252,6 +253,7 @@
     <ClInclude Include="ShaderFlags.h" />
     <ClInclude Include="Component\Transform\Transform.h" />
     <ClInclude Include="Render\RenderAPI\DirectX11\ShaderAPIUtils.h" />
+    <ClInclude Include="Utils\FileReader.h" />
     <ClInclude Include="Utils\SimpleMath.h" />
     <ClInclude Include="Vertex.h" />
     <ClInclude Include="Render\Debug\VertexPositionColor.h" />

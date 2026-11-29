@@ -4,7 +4,7 @@
 #include "Utils/SimpleMath.h"
 #include <string>
 
-class GLFWwindow;
+struct GLFWwindow;
 
 class DisplayWin
 {

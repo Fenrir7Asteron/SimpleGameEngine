@@ -16,7 +16,7 @@ class PhysicalBoxComponent;
 class PhysicalSphereComponent;
 class ParticleSystemSorted;
 class DisplayWin;
-class GLFWwindow;
+struct GLFWwindow;
 
 namespace RenderAPI
 {
