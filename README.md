@@ -1,12 +1,13 @@
-# ComputerGraphicsLabs
+# SimpleGameEngine
 
 ## About
-A small graphics engine implemented with DirectX 11 and C++ during the course of Computer Graphics at ITMO University.
+A small game engine written in C++. Started as a part of Computer Graphics course at ITMO University.
+It supports DirectX 11 graphics API and currently I am adding support for Vulkan.
 
 Katamary mini game demonstrates features of the Engine: 
 - deferred (Phong) shading
 - cascade shadow maps
-- simple particle system
+- 3D collision detection and transform reparenting
 
 ## Dependencies
-It is required to install assimp with vcpkg to build Engine code.
+You need vcpkg to download dependencies
