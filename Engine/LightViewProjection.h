@@ -4,6 +4,6 @@
 
 struct LightViewProjection
 {
-	DirectX::SimpleMath::Matrix viewProjection[GlobalSettings::CASCADES_COUNT];
-	float distances[GlobalSettings::CASCADES_COUNT];
+	DirectX::SimpleMath::Matrix viewProjection[4];
+	float distances[4];
 };

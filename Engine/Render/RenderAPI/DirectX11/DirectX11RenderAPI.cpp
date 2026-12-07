@@ -4,12 +4,13 @@
 #include "Component/Render/RenderComponent.h"
 #include "Component/Render/Light/DirectionalLight.h"
 #include "Component/Render/Light/PointLight.h"
+#include <Component/Render/Light/LightConstantData.h>
 #include "Camera/Camera.h"
+#include "GameFramework.h"
 #include <d3dcommon.h>
 #include <dxgi.h>
 #include <d3d11.h>
 #include <DisplayWin.h>
-#include <Component/Render/Light/LightConstantData.h>
 #include <ParticleSystemSorted.h>
 #include <iostream>
 
@@ -308,6 +309,8 @@ namespace RenderAPI::DirectX11
 
 		debugRender = new DebugRenderSysImpl();
 		lightAPIComponent = new LightAPIComponent();
+		
+		GameFramework::inputDevice->KeyDown.AddRaw(this, &DirectX11RenderAPI::OnKeyDown);
 	}
 
 	GAMEFRAMEWORK_API void DirectX11RenderAPI::Render(float deltaTime)
@@ -323,8 +326,11 @@ namespace RenderAPI::DirectX11
 		context->ClearState();
 		context->OMSetRenderTargets(1, &rtv, pDSV.Get());
 
-		debugRender->DrawGrid(20000.0f, 1000.0f, { 0.5f, 0.5f, 0.5f, 1.0f });
-		debugRender->Draw(deltaTime);
+		if (m_debugEnabled)
+		{
+			debugRender->DrawGrid(20000.0f, 1000.0f, { 0.5f, 0.5f, 0.5f, 1.0f });
+			debugRender->Draw(deltaTime);
+		}
 
 		context->OMSetRenderTargets(0, nullptr, nullptr);
 
@@ -349,7 +355,10 @@ namespace RenderAPI::DirectX11
 			context->ClearDepthStencilView(dirLight->shadowDepthView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 		}
 		
-		debugRender->Clear();
+		if (m_debugEnabled)
+		{
+			debugRender->Clear();
+		}
 	}
 
 	GAMEFRAMEWORK_API void DirectX11RenderAPI::RenderShadowMap()
@@ -400,11 +409,6 @@ namespace RenderAPI::DirectX11
 		{
 			renderComponent->GeometryPass();
 		}
-
-		//debugRender->DrawGrid(20000.0f, 1000.0f, { 0.5f, 0.5f, 0.5f, 1.0f });
-		//debugRender->Draw(deltaTime);
-
-		//debugRender->Clear();
 	}
 
 	GAMEFRAMEWORK_API void DirectX11RenderAPI::LightingPass()
@@ -424,6 +428,14 @@ namespace RenderAPI::DirectX11
 		{
 			particleSystem->GeometryPass();
 			std::cout << "Current particles total: " << particleSystem->ParticlesCount << ", dead: " << particleSystem->ParticlesDeadCount << std::endl;
+		}
+	}
+
+	GAMEFRAMEWORK_API void DirectX11RenderAPI::OnKeyDown(const InputDevice::KeyDownEventArgs& keyDownData)
+	{
+		if (keyDownData.KeyCode == Keys::Tilde)
+		{
+			m_debugEnabled = !m_debugEnabled;
 		}
 	}
 

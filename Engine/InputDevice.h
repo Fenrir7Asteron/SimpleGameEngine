@@ -23,10 +23,16 @@ public:
 		int WheelDelta;
 	};
 
+	struct KeyDownEventArgs
+	{
+		Keys KeyCode;
+	};
+
 	DirectX::SimpleMath::Vector2 MouseOffset;
 	int MouseWheelDelta;
 
 	MulticastDelegate<const MouseMoveEventArgs&> MouseMove;
+	MulticastDelegate<const KeyDownEventArgs&> KeyDown;
 	
 public:
 	

@@ -1,6 +1,7 @@
 #pragma once
 #include "GBuffer.h"
 #include "Render/RenderAPI/RenderAPI.h"
+#include "InputDevice.h"
 #include <wrl.h>
 
 struct ID3D11Device;
@@ -35,6 +36,8 @@ namespace RenderAPI::DirectX11
 		GAMEFRAMEWORK_API virtual void LightingPass();
 		GAMEFRAMEWORK_API virtual void ParticleSystemPass(float deltaTime);
 
+		GAMEFRAMEWORK_API void OnKeyDown(const InputDevice::KeyDownEventArgs& keyDownData);
+
 
 		GAMEFRAMEWORK_API static DirectX11RenderAPI* Instance;
 		LightAPIComponent* lightAPIComponent;
@@ -58,5 +61,6 @@ namespace RenderAPI::DirectX11
 		ID3D11RasterizerState* rastStateCullFront;
 
 		DebugRenderSysImpl* debugRender;
+		bool m_debugEnabled = true;
 	};
 }

@@ -59,6 +59,9 @@ GAMEFRAMEWORK_API void InputDevice::OnMouseMove(RawMouseEventArgs args)
 GAMEFRAMEWORK_API void InputDevice::AddPressedKey(Keys key)
 {
 	keys->insert(key);
+
+	const KeyDownEventArgs keyArgs = { key };
+	KeyDown.Broadcast(keyArgs);
 }
 
 GAMEFRAMEWORK_API void InputDevice::RemovePressedKey(Keys key)

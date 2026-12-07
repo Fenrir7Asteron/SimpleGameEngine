@@ -14,6 +14,7 @@ GAMEFRAMEWORK_API DisplayWin::DisplayWin(const std::string& applicationName, int
 	glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
 	window = glfwCreateWindow(windowWidth, windowHeight, applicationName.c_str(), nullptr, nullptr);
+	glfwMakeContextCurrent(window);
 	glfwSwapInterval(1);
 
 	glfwShowWindow(window);

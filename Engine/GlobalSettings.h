@@ -1,8 +1,10 @@
 #pragma once
 
-struct GlobalSettings
+class GlobalSettings
 {
-	static const int CASCADES_COUNT = 4;
-	static const int SHADOW_MAP_WIDTH = 1024;
-	static const int SHADOW_MAP_HEIGHT = 1024;
+public:
+
+	static const int CASCADES_COUNT;
+	static const int SHADOW_MAP_WIDTH;
+	static const int SHADOW_MAP_HEIGHT;
 };

@@ -19,7 +19,7 @@ int main()
 	try
 	{
 		SandboxGame game("Sandbox");
-		game.Init(800, 800);
+		game.Init(1280, 1280);
 		game.Run();
 	}
 	catch (const std::exception& e)

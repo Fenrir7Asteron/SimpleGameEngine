@@ -42,15 +42,15 @@ GAMEFRAMEWORK_API void GameFramework::Init(int screenWidth, int screenHeight)
 
 	displayWin = new DisplayWin(applicationName, screenWidth, screenHeight);
 
-	/*m_renderer = new RenderAPI::DirectX11::DirectX11RenderAPI(screenWidth, screenHeight, displayWin);*/
-	m_renderer = new RenderAPI::Vulkan::VulkanRenderAPI(screenWidth, screenHeight, displayWin);
-
 	inputDevice = new InputDevice();
 
-	camera = new Camera(0.1f, 10000.0f, 50.0f, screenWidth, screenHeight);
+	m_renderer = new RenderAPI::DirectX11::DirectX11RenderAPI(screenWidth, screenHeight, displayWin);
+	//m_renderer = new RenderAPI::Vulkan::VulkanRenderAPI(screenWidth, screenHeight, displayWin);
+
+	camera = new Camera(0.1f, 8000.0f, 65.0f, screenWidth, screenHeight);
 	m_renderer->SetCamera(camera);
 
-	cameraControllers.push_back(new FPSCameraController(inputDevice, displayWin, 0.005f, 20000.0f));
+	cameraControllers.push_back(new FPSCameraController(inputDevice, displayWin, 0.005f, 500.0f));
 
 	for (CameraController* controller : cameraControllers)
 	{
@@ -251,6 +251,10 @@ GAMEFRAMEWORK_API void GameFramework::CursorPosCallback(GLFWwindow* window, doub
 	args.X = xpos;
 	args.Y = ypos;
 	args.WheelDelta = 0;
+	args.ButtonFlags = 0;
+	args.Buttons = 0;
+	args.Mode = 0;
+	args.ExtraInformation = 0;
 	inputDevice->OnMouseMove(args);
 	displayWin->CenterMouse();
 }
@@ -279,5 +283,10 @@ GAMEFRAMEWORK_API void GameFramework::ScrollCallback(GLFWwindow* window, double 
 	args.Y = height / 2;
 
 	args.WheelDelta = (float) yoffset;
+
+	args.ButtonFlags = 0;
+	args.Buttons = 0;
+	args.Mode = 0;
+	args.ExtraInformation = 0;
 	inputDevice->OnMouseMove(args);
 }
