@@ -1,5 +1,7 @@
 #include <iostream>
 #include "DisplayWin.h"
+#include "GameFramework.h"
+#include "Render/RenderAPI/RenderAPI.h"
 
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
@@ -11,9 +13,10 @@ GAMEFRAMEWORK_API DisplayWin::DisplayWin(const std::string& applicationName, int
 	glfwInit();
 
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-	glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+	glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
 	window = glfwCreateWindow(windowWidth, windowHeight, applicationName.c_str(), nullptr, nullptr);
+	glfwSetFramebufferSizeCallback(window, FramebufferResizeCallback);
 	glfwMakeContextCurrent(window);
 	glfwSwapInterval(1);
 
@@ -52,4 +55,9 @@ GAMEFRAMEWORK_API void DisplayWin::LockCursor(bool isLocked)
 		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 
 	isCursorLocked = isLocked;
+}
+
+GAMEFRAMEWORK_API void DisplayWin::FramebufferResizeCallback(GLFWwindow* window, int width, int height)
+{
+	GameFramework::Instance->m_renderer->m_framebufferResized = true;
 }

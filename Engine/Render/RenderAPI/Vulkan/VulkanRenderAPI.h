@@ -33,8 +33,11 @@ namespace RenderAPI::Vulkan
 		GAMEFRAMEWORK_API void CreateImageViews();
 		GAMEFRAMEWORK_API void CreateGraphicsPipeline();
 		GAMEFRAMEWORK_API void CreateCommandPool();
-		GAMEFRAMEWORK_API void CreateCommandBuffer();
+		GAMEFRAMEWORK_API void CreateCommandBuffers();
 		GAMEFRAMEWORK_API void ÑreateSyncObjects();
+
+		GAMEFRAMEWORK_API void RecreateSwapChain();
+		GAMEFRAMEWORK_API void CleanupSwapChain();
 
 		GAMEFRAMEWORK_API std::vector<const char*> GetRequiredExtensions();
 		GAMEFRAMEWORK_API void CheckExtensionsAvailability(std::vector<const char*> requiredExtensions);
@@ -83,11 +86,13 @@ namespace RenderAPI::Vulkan
 		vk::raii::PipelineLayout m_pipelineLayout = nullptr;
 		vk::raii::Pipeline m_graphicsPipeline = nullptr;
 		vk::raii::CommandPool m_commandPool = nullptr;
-		vk::raii::CommandBuffer m_commandBuffer = nullptr;
+		std::vector<vk::raii::CommandBuffer> m_commandBuffers;
 
-		vk::raii::Semaphore m_presentCompleteSemaphore = nullptr;
-		vk::raii::Semaphore m_renderFinishedSemaphore = nullptr;
-		vk::raii::Fence     m_drawFence = nullptr;
+		std::vector<vk::raii::Semaphore> m_presentCompleteSemaphores;
+		std::vector<vk::raii::Semaphore> m_renderFinishedSemaphores;
+		std::vector<vk::raii::Fence>     m_inFlightFences;
+
+		uint32_t m_frameIndex = 0;
 	};
 }
 

@@ -14,6 +14,7 @@ public:
 	GAMEFRAMEWORK_API void CenterMouse();
 	GAMEFRAMEWORK_API DirectX::SimpleMath::Vector2 OffsetFromWindowCenter(DirectX::SimpleMath::Vector2 offset);
 	GAMEFRAMEWORK_API void LockCursor(bool isLocked);
+	GAMEFRAMEWORK_API static void FramebufferResizeCallback(GLFWwindow* window, int width, int height);
 
 	GLFWwindow* window;
 	int windowWidth;

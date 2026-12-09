@@ -23,5 +23,7 @@ namespace RenderAPI
 		std::vector<PointLight*> pointLights;
 		std::vector<RenderComponent*> renderComponents;
 		std::vector<ParticleSystemSorted*> particleSystems;
+
+		bool m_framebufferResized = false;
 	};
 }

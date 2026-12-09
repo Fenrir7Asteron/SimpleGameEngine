@@ -1,3 +1,5 @@
+#define VULKAN_HPP_HANDLE_ERROR_OUT_OF_DATE_AS_SUCCESS
+
 #include "VulkanRenderAPI.h"
 #include "DisplayWin.h"
 #include "GameFramework.h"
@@ -14,7 +16,7 @@
 namespace RenderAPI::Vulkan
 {
 	const std::vector<char const*> validationLayers = {
-"VK_LAYER_KHRONOS_validation"
+		"VK_LAYER_KHRONOS_validation"
 	};
 
 #ifdef NDEBUG
@@ -22,6 +24,8 @@ namespace RenderAPI::Vulkan
 #else
 	constexpr bool enableValidationLayers = true;
 #endif
+
+	constexpr int MAX_FRAMES_IN_FLIGHT = 2;
 
 	GAMEFRAMEWORK_API VulkanRenderAPI::VulkanRenderAPI(int screenWidth, int screenHeight, DisplayWin* displayWin)
 	{
@@ -36,7 +40,7 @@ namespace RenderAPI::Vulkan
 			CreateImageViews();
 			CreateGraphicsPipeline();
 			CreateCommandPool();
-			CreateCommandBuffer();
+			CreateCommandBuffers();
 			ÑreateSyncObjects();
 		}
 		catch (const vk::SystemError& err)
@@ -172,6 +176,7 @@ namespace RenderAPI::Vulkan
 				deviceFeatures.features.geometryShader &&
 				features.template get<vk::PhysicalDeviceVulkan11Features>().shaderDrawParameters &&
 				features.template get<vk::PhysicalDeviceVulkan13Features>().dynamicRendering &&
+				features.template get<vk::PhysicalDeviceVulkan13Features>().synchronization2 &&
 				features.template get<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>().extendedDynamicState
 			;
 
@@ -227,12 +232,13 @@ namespace RenderAPI::Vulkan
 			featureChain = {
 				{},                                    
 				{.shaderDrawParameters = true},        
-				{.dynamicRendering = true},            
-				{.extendedDynamicState = true}         
+				{.synchronization2 = true, .dynamicRendering = true},
+				{.extendedDynamicState = true}
 		};
 
 		std::vector<const char*> requiredDeviceExtension = {
-			vk::KHRSwapchainExtensionName 
+			vk::KHRSwapchainExtensionName,
+			vk::KHRSynchronization2ExtensionName
 		};
 
 		vk::DeviceCreateInfo deviceCreateInfo{
@@ -405,38 +411,86 @@ namespace RenderAPI::Vulkan
 		m_commandPool = vk::raii::CommandPool(m_device, poolInfo);
 	}
 
-	GAMEFRAMEWORK_API void VulkanRenderAPI::CreateCommandBuffer()
+	GAMEFRAMEWORK_API void VulkanRenderAPI::CreateCommandBuffers()
 	{
 		vk::CommandBufferAllocateInfo allocInfo
 		{ 
 			.commandPool = m_commandPool,
 			.level = vk::CommandBufferLevel::ePrimary,
-			.commandBufferCount = 1 
+			.commandBufferCount = MAX_FRAMES_IN_FLIGHT
 		};
 
-		m_commandBuffer = std::move(vk::raii::CommandBuffers(m_device, allocInfo).front());
+		m_commandBuffers = vk::raii::CommandBuffers(m_device, allocInfo);
 	}
 
 	GAMEFRAMEWORK_API void VulkanRenderAPI::ÑreateSyncObjects()
 	{
-		m_presentCompleteSemaphore = vk::raii::Semaphore(m_device, vk::SemaphoreCreateInfo());
-		m_renderFinishedSemaphore = vk::raii::Semaphore(m_device, vk::SemaphoreCreateInfo());
-		m_drawFence = vk::raii::Fence(m_device, { .flags = vk::FenceCreateFlagBits::eSignaled });
+		assert(m_presentCompleteSemaphores.empty() 
+			&& m_renderFinishedSemaphores.empty() 
+			&& m_inFlightFences.empty());
+
+		for (size_t i = 0; i < m_swapChainImages.size(); i++)
+		{
+			m_renderFinishedSemaphores.emplace_back(m_device, vk::SemaphoreCreateInfo());
+		}
+
+		for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+		{
+			m_presentCompleteSemaphores.emplace_back(m_device, vk::SemaphoreCreateInfo());
+			m_inFlightFences.emplace_back(m_device, vk::FenceCreateInfo{ .flags = vk::FenceCreateFlagBits::eSignaled });
+		}
+	}
+
+	GAMEFRAMEWORK_API void VulkanRenderAPI::RecreateSwapChain()
+	{
+		int width = 0, height = 0;
+		glfwGetFramebufferSize(GameFramework::Instance->displayWin->window, &width, &height);
+		while ((width == 0 || height == 0) && !glfwWindowShouldClose(GameFramework::Instance->displayWin->window)) {
+			glfwGetFramebufferSize(GameFramework::Instance->displayWin->window, &width, &height);
+			glfwWaitEvents();
+		}
+		if (glfwWindowShouldClose(GameFramework::Instance->displayWin->window)) {
+			return;
+		}
+
+		m_device.waitIdle();
+
+		CleanupSwapChain();
+
+		CreateSwapChain();
+		CreateImageViews();
+	}
+
+	GAMEFRAMEWORK_API void VulkanRenderAPI::CleanupSwapChain()
+	{
+		m_swapChainImageViews.clear();
+		m_swapChain = nullptr;
 	}
 
 	GAMEFRAMEWORK_API void VulkanRenderAPI::Render(float deltaTime)
 	{
-		auto fenceResult = m_device.waitForFences(*m_drawFence, vk::True, UINT64_MAX);
+		auto fenceResult = m_device.waitForFences(*m_inFlightFences[m_frameIndex], vk::True, UINT64_MAX);
 
 		if (fenceResult != vk::Result::eSuccess)
 		{
 			throw std::runtime_error("failed to wait for fence!");
 		}
 
-		m_device.resetFences(*m_drawFence);
-
 		auto [result, imageIndex] =
-			m_swapChain.acquireNextImage(UINT64_MAX, *m_presentCompleteSemaphore, nullptr);
+			m_swapChain.acquireNextImage(UINT64_MAX, *m_presentCompleteSemaphores[m_frameIndex], nullptr);
+
+		if (result == vk::Result::eErrorOutOfDateKHR)
+		{
+			RecreateSwapChain();
+			return;
+		}
+		if (result != vk::Result::eSuccess && result != vk::Result::eSuboptimalKHR)
+		{
+			assert(result == vk::Result::eTimeout || result == vk::Result::eNotReady);
+			throw std::runtime_error("failed to acquire swap chain image!");
+		}
+
+		m_device.resetFences(*m_inFlightFences[m_frameIndex]);
 
 		RecordCommandBuffer(imageIndex);
 
@@ -445,29 +499,44 @@ namespace RenderAPI::Vulkan
 		vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
 		const vk::SubmitInfo   submitInfo{
 			.waitSemaphoreCount = 1,
-			.pWaitSemaphores = &*m_presentCompleteSemaphore,
+			.pWaitSemaphores = &*m_presentCompleteSemaphores[m_frameIndex],
 			.pWaitDstStageMask = &waitDestinationStageMask,
 			.commandBufferCount = 1,
-			.pCommandBuffers = &*m_commandBuffer,
+			.pCommandBuffers = &*m_commandBuffers[m_frameIndex],
 			.signalSemaphoreCount = 1,
-			.pSignalSemaphores = &*m_renderFinishedSemaphore 
+			.pSignalSemaphores = &*m_renderFinishedSemaphores[imageIndex]
 		};
 
-		m_graphicsQueue.submit(submitInfo, *m_drawFence);
+		m_graphicsQueue.submit(submitInfo, *m_inFlightFences[m_frameIndex]);
 
 		const vk::PresentInfoKHR presentInfoKHR{
 			.waitSemaphoreCount = 1,
-			.pWaitSemaphores = &*m_renderFinishedSemaphore,
+			.pWaitSemaphores = &*m_renderFinishedSemaphores[imageIndex],
 			.swapchainCount = 1,
 			.pSwapchains = &*m_swapChain,
 			.pImageIndices = &imageIndex
 		};
 
 		result = m_graphicsQueue.presentKHR(presentInfoKHR);
+
+		if ((result == vk::Result::eSuboptimalKHR) || (result == vk::Result::eErrorOutOfDateKHR) || m_framebufferResized)
+		{
+			m_framebufferResized = false;
+			RecreateSwapChain();
+		}
+		else
+		{
+			assert(result == vk::Result::eSuccess);
+		}
+
+		m_frameIndex = (m_frameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
 	}
 
 	GAMEFRAMEWORK_API void VulkanRenderAPI::Release()
 	{
+		m_device.waitIdle();
+
+		CleanupSwapChain();
 	}
 
 	GAMEFRAMEWORK_API std::vector<const char*> VulkanRenderAPI::GetRequiredExtensions()
@@ -622,7 +691,9 @@ namespace RenderAPI::Vulkan
 
 	GAMEFRAMEWORK_API void VulkanRenderAPI::RecordCommandBuffer(uint32_t imageIndex)
 	{
-		m_commandBuffer.begin({});
+		auto& commandBuffer = m_commandBuffers[m_frameIndex];
+
+		commandBuffer.begin({});
 
 		// Before starting rendering, transition the swapchain image to vk::ImageLayout::eColorAttachmentOptimal
 		TransitionImageLayout(
@@ -651,14 +722,16 @@ namespace RenderAPI::Vulkan
 			.pColorAttachments = &attachmentInfo 
 		};
 
-		m_commandBuffer.beginRendering(renderingInfo);
+		commandBuffer.beginRendering(renderingInfo);
 
-		m_commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, *m_graphicsPipeline);
+		commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, *m_graphicsPipeline);
 
-		m_commandBuffer.setViewport(0, vk::Viewport(0.0f, 0.0f, static_cast<float>(m_swapChainExtent.width), static_cast<float>(m_swapChainExtent.height), 0.0f, 1.0f));
-		m_commandBuffer.setScissor(0, vk::Rect2D(vk::Offset2D(0, 0), m_swapChainExtent));
+		commandBuffer.setViewport(0, vk::Viewport(0.0f, 0.0f, static_cast<float>(m_swapChainExtent.width), static_cast<float>(m_swapChainExtent.height), 0.0f, 1.0f));
+		commandBuffer.setScissor(0, vk::Rect2D(vk::Offset2D(0, 0), m_swapChainExtent));
 
-		m_commandBuffer.draw(3, 1, 0, 0);
+		commandBuffer.draw(3, 1, 0, 0);
+
+		commandBuffer.endRendering();
 
 		TransitionImageLayout(
 			imageIndex,
@@ -670,7 +743,7 @@ namespace RenderAPI::Vulkan
 			vk::PipelineStageFlagBits2::eBottomOfPipe   // dstStage
 		);
 
-		m_commandBuffer.end();
+		commandBuffer.end();
 	}
 
 	void VulkanRenderAPI::TransitionImageLayout(
@@ -704,7 +777,7 @@ namespace RenderAPI::Vulkan
 			.imageMemoryBarrierCount = 1,
 			.pImageMemoryBarriers = &barrier };
 
-		m_commandBuffer.pipelineBarrier2(dependency_info);
+		m_commandBuffers[m_frameIndex].pipelineBarrier2(dependency_info);
 	}
 
 	GAMEFRAMEWORK_API VKAPI_ATTR vk::Bool32 VKAPI_CALL VulkanRenderAPI::DebugCallback(

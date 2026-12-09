@@ -18,6 +18,7 @@ const std::wstring depthShaderPath = L"./Shaders/CascadeGeometryDepthShader.hlsl
 void SandboxGame::Init(int windowWidth, int windowHeight)
 {
 	GameFramework::Init(windowWidth, windowHeight);
+	return;
 
 	auto dirLightObject = CreateGameObject("DirectionalLight");
 	m_renderer->dirLight = dirLightObject->AddComponent<DirectionalLight>();
@@ -50,14 +51,14 @@ void SandboxGame::Init(int windowWidth, int windowHeight)
 		Vector3::One * 100.0f,
 		1.0f);
 
-	/*SpawnModel(
+	SpawnModel(
 		"Miku1",
 		"../Assets/Models/Miku/", "Miku.obj",
 		katamaryMat, coeff1,
 		{ 200.0f, 0.0f, 0.0f },
 		Quaternion::CreateFromRotationMatrix(
 			Matrix::CreateRotationX(XMConvertToRadians(-90.0f)) * Matrix::CreateRotationY(XMConvertToRadians(220.0f))),
-		Vector3::One * 2.0f);*/
+		Vector3::One * 2.0f);
 
 
 	SpawnPointLights(katamaryMat, coeff1);

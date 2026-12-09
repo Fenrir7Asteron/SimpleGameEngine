@@ -44,8 +44,8 @@ GAMEFRAMEWORK_API void GameFramework::Init(int screenWidth, int screenHeight)
 
 	inputDevice = new InputDevice();
 
-	m_renderer = new RenderAPI::DirectX11::DirectX11RenderAPI(screenWidth, screenHeight, displayWin);
-	//m_renderer = new RenderAPI::Vulkan::VulkanRenderAPI(screenWidth, screenHeight, displayWin);
+	//m_renderer = new RenderAPI::DirectX11::DirectX11RenderAPI(screenWidth, screenHeight, displayWin);
+	m_renderer = new RenderAPI::Vulkan::VulkanRenderAPI(screenWidth, screenHeight, displayWin);
 
 	camera = new Camera(0.1f, 8000.0f, 65.0f, screenWidth, screenHeight);
 	m_renderer->SetCamera(camera);
