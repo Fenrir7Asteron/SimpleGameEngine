@@ -120,6 +120,9 @@
     <ClCompile Include="GlobalSettings.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Render\RenderAPI\Vulkan\InputBindingUtils.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GameFramework.h">
@@ -285,6 +288,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Keys.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Render\RenderAPI\Vulkan\InputBindingUtils.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

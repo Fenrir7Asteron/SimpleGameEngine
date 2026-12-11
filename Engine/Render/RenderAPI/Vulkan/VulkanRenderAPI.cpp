@@ -4,6 +4,7 @@
 #include "DisplayWin.h"
 #include "GameFramework.h"
 #include "Utils/FileReader.h"
+#include "InputBindingUtils.h"
 #include <memory>
 #include <GLFW/glfw3.h>
 #include <iostream>
@@ -40,6 +41,7 @@ namespace RenderAPI::Vulkan
 			CreateImageViews();
 			CreateGraphicsPipeline();
 			CreateCommandPool();
+			CreateVertexBuffer();
 			CreateCommandBuffers();
 			ÑreateSyncObjects();
 		}
@@ -321,7 +323,17 @@ namespace RenderAPI::Vulkan
 		};
 
 		vk::PipelineShaderStageCreateInfo shaderStages[] = { vertShaderStageInfo, fragShaderStageInfo };
-		vk::PipelineVertexInputStateCreateInfo vertexInputInfo;
+
+		auto bindingDescription = InputBindingUtils::GetBindingDescription();
+		auto attributeDescriptions = InputBindingUtils::GetAttributeDescriptions();
+		vk::PipelineVertexInputStateCreateInfo vertexInputInfo
+		{ 
+			.vertexBindingDescriptionCount = 1,
+			.pVertexBindingDescriptions = &bindingDescription,
+			.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributeDescriptions.size()),
+			.pVertexAttributeDescriptions = attributeDescriptions.data() 
+		};
+
 		vk::PipelineInputAssemblyStateCreateInfo inputAssembly{ .topology = vk::PrimitiveTopology::eTriangleList };
 
 		std::vector<vk::DynamicState> dynamicStates = { vk::DynamicState::eScissor, vk::DynamicState::eViewport };
@@ -409,6 +421,39 @@ namespace RenderAPI::Vulkan
 		};
 
 		m_commandPool = vk::raii::CommandPool(m_device, poolInfo);
+	}
+
+	GAMEFRAMEWORK_API void VulkanRenderAPI::CreateVertexBuffer()
+	{
+		m_vertices = {
+			{{0.0f, -0.5f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 0.0f}, {}, {}},
+			{{0.5f, 0.5f, 0.0f, 1.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {}, {}},
+			{{-0.5f, 0.5f, 0.0f, 1.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}, {}},
+
+			{{0.5f, 0.5f, 0.0f, 1.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {}, {}},
+			{{0.0f, 0.8f, 0.0f, 1.0f}, {0.5f, 0.5f, 0.5f, 0.0f}, {}, {}},
+			{{-0.5f, 0.5f, 0.0f, 1.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}, {}},
+		};
+
+		vk::BufferCreateInfo bufferInfo{ .size = sizeof(m_vertices[0]) * m_vertices.size(),
+								.usage = vk::BufferUsageFlagBits::eVertexBuffer,
+								.sharingMode = vk::SharingMode::eExclusive };
+
+		m_vertexBuffer = vk::raii::Buffer(m_device, bufferInfo);
+
+		vk::MemoryRequirements memRequirements = m_vertexBuffer.getMemoryRequirements();
+		vk::MemoryAllocateInfo memoryAllocateInfo
+		{
+			.allocationSize = memRequirements.size,
+			.memoryTypeIndex = FindMemoryType(memRequirements.memoryTypeBits, vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent)
+		};
+
+		m_vertexBufferMemory = vk::raii::DeviceMemory(m_device, memoryAllocateInfo);
+		m_vertexBuffer.bindMemory(*m_vertexBufferMemory, 0);
+
+		void* data = m_vertexBufferMemory.mapMemory(0, bufferInfo.size);
+		memcpy(data, m_vertices.data(), bufferInfo.size);
+		m_vertexBufferMemory.unmapMemory();
 	}
 
 	GAMEFRAMEWORK_API void VulkanRenderAPI::CreateCommandBuffers()
@@ -689,6 +734,22 @@ namespace RenderAPI::Vulkan
 		return shaderModule;
 	}
 
+	GAMEFRAMEWORK_API uint32_t VulkanRenderAPI::FindMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties)
+	{
+		vk::PhysicalDeviceMemoryProperties memProperties = m_physicalDevice.getMemoryProperties();
+
+		for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
+		{
+			if ((typeFilter & (1 << i)) 
+				&& (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
+			{
+				return i;
+			}
+		}
+
+		throw std::runtime_error("failed to find suitable memory type!");
+	}
+
 	GAMEFRAMEWORK_API void VulkanRenderAPI::RecordCommandBuffer(uint32_t imageIndex)
 	{
 		auto& commandBuffer = m_commandBuffers[m_frameIndex];
@@ -726,10 +787,13 @@ namespace RenderAPI::Vulkan
 
 		commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, *m_graphicsPipeline);
 
+		commandBuffer.bindVertexBuffers(0, *m_vertexBuffer, { 0 });
+
 		commandBuffer.setViewport(0, vk::Viewport(0.0f, 0.0f, static_cast<float>(m_swapChainExtent.width), static_cast<float>(m_swapChainExtent.height), 0.0f, 1.0f));
 		commandBuffer.setScissor(0, vk::Rect2D(vk::Offset2D(0, 0), m_swapChainExtent));
 
-		commandBuffer.draw(3, 1, 0, 0);
+		commandBuffer.draw(static_cast<uint32_t>(m_vertices.size()),
+			1, 0, 0);
 
 		commandBuffer.endRendering();
 

@@ -136,8 +136,7 @@
       <AdditionalDependencies>%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>
-      </Command>
+      <Command>call "$(ProjectDir)Shaders\Slang\compileFolder.bat" "$(ProjectDir)Shaders\Slang"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -159,8 +158,7 @@
       <AdditionalDependencies>%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>
-      </Command>
+      <Command>call "$(ProjectDir)Shaders\Slang\compileFolder.bat" "$(ProjectDir)Shaders\Slang"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>

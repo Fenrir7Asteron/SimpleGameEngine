@@ -11,6 +11,7 @@ import vulkan_hpp;
 #endif
 
 class DisplayWin;
+class Vertex;
 
 namespace RenderAPI::Vulkan
 {
@@ -33,6 +34,7 @@ namespace RenderAPI::Vulkan
 		GAMEFRAMEWORK_API void CreateImageViews();
 		GAMEFRAMEWORK_API void CreateGraphicsPipeline();
 		GAMEFRAMEWORK_API void CreateCommandPool();
+		GAMEFRAMEWORK_API void CreateVertexBuffer();
 		GAMEFRAMEWORK_API void CreateCommandBuffers();
 		GAMEFRAMEWORK_API void ÑreateSyncObjects();
 
@@ -51,6 +53,8 @@ namespace RenderAPI::Vulkan
 		GAMEFRAMEWORK_API uint32_t ChooseSwapMinImageCount(vk::SurfaceCapabilitiesKHR const& capabilities);
 
 		GAMEFRAMEWORK_API [[nodiscard]] vk::raii::ShaderModule CreateShaderModule(const std::vector<char>& code) const;
+
+		GAMEFRAMEWORK_API uint32_t FindMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties);
 
 		GAMEFRAMEWORK_API void RecordCommandBuffer(uint32_t imageIndex);
 		GAMEFRAMEWORK_API void TransitionImageLayout(
@@ -87,6 +91,10 @@ namespace RenderAPI::Vulkan
 		vk::raii::Pipeline m_graphicsPipeline = nullptr;
 		vk::raii::CommandPool m_commandPool = nullptr;
 		std::vector<vk::raii::CommandBuffer> m_commandBuffers;
+
+		std::vector<Vertex> m_vertices;
+		vk::raii::Buffer m_vertexBuffer = nullptr;
+		vk::raii::DeviceMemory m_vertexBufferMemory = nullptr;
 
 		std::vector<vk::raii::Semaphore> m_presentCompleteSemaphores;
 		std::vector<vk::raii::Semaphore> m_renderFinishedSemaphores;

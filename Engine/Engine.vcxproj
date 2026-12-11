@@ -169,6 +169,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="GlobalSettings.cpp" />
+    <ClCompile Include="Render\RenderAPI\Vulkan\InputBindingUtils.cpp" />
     <ClCompile Include="Render\RenderAPI\DirectX11\BitonicSort.cpp" />
     <ClCompile Include="Camera\Camera.cpp" />
     <ClCompile Include="Camera\CameraController.cpp" />
@@ -205,6 +206,7 @@
     <ClCompile Include="Render\RenderAPI\Vulkan\VulkanRenderAPI.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Render\RenderAPI\Vulkan\InputBindingUtils.h" />
     <ClInclude Include="Keys.h" />
     <ClInclude Include="Render\RenderAPI\DirectX11\BitonicSort.h" />
     <ClInclude Include="Camera\Camera.h" />
